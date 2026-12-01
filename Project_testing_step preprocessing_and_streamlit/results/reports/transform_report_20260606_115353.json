@@ -1,0 +1,24 @@
+{
+  "timestamp": "20260606_115353",
+  "target_size": [
+    299,
+    299
+  ],
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "augmentation_enabled": true,
+  "csv_paths": {
+    "train": "results/metrics\\train.csv",
+    "val": "results/metrics\\val.csv",
+    "test": "results/metrics\\test.csv"
+  },
+  "total_frames": 234652
+}

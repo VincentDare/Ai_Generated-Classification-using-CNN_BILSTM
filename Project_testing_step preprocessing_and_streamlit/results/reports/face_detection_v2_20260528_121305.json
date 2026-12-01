@@ -1,0 +1,19 @@
+{
+  "timestamp": "20260528_121305",
+  "model_type": "yolov5s-ultralytics",
+  "real": {
+    "total": 118040,
+    "detected": 117467,
+    "skipped": 573,
+    "aligned": 0
+  },
+  "ai_generated": {
+    "total": 117832,
+    "detected": 117185,
+    "skipped": 647,
+    "aligned": 0
+  },
+  "total_detected": 234652,
+  "total_skipped": 1220,
+  "detection_rate": 99.48
+}

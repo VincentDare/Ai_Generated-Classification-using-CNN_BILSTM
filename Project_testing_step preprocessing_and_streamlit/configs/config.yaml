@@ -1,0 +1,205 @@
+# =============================================================
+#   config.yaml — AI Video Classifier
+#   Klasifikasi Video Real vs AI-Generated
+#   YOLOv5 + Xception + LSTM Pipeline
+# =============================================================
+
+project:
+  name: "AI Video Classifier"
+  version: "1.0.0"
+  seed: 42
+
+# -------------------------------------------------------------
+# Paths (sesuai struktur PROJECT_TESTING)
+# -------------------------------------------------------------
+# Ganti bagian paths ini saja:
+paths:
+  frames_real : data/frames/real
+  frames_ai   : data/frames/ai_generated
+
+  faces_real  : data/faces/real
+  faces_ai    : data/faces/ai_generated
+
+  metrics_dir : results/metrics_facefusion
+  reports_dir : results/reports_facefusion
+
+# -------------------------------------------------------------
+# Dataset
+# -------------------------------------------------------------
+dataset:
+  classes:
+    - "real"
+    - "ai_generated"
+  total_videos_per_class: 25
+  split:
+    train: 0.70
+    val:   0.15
+    test:  0.15
+  balanced: true
+
+# -------------------------------------------------------------
+# Tahap 1-2 — Video & Ekstraksi Frame
+# -------------------------------------------------------------
+video:
+  supported_formats:
+    - ".mp4"
+    - ".avi"
+    - ".mov"
+    - ".mkv"
+  min_duration_sec: 2.0
+  max_duration_sec: 60.0
+  segment:
+    enabled: true
+    duration_sec: 3
+    overlap_sec: 0
+
+frame_extraction:
+  num_frames: 20
+  strategy: "uniform"
+  output_format: "jpg"
+  jpeg_quality: 95
+
+# -------------------------------------------------------------
+# Tahap 3 — YOLO Face Detection
+# -------------------------------------------------------------
+yolo:
+  model: "yolov5s"
+  conf_threshold: 0.5
+  iou_threshold: 0.45
+  use_face_model: false
+  padding:
+    top:    0.20
+    bottom: 0.20
+    left:   0.15
+    right:  0.15
+  no_face_strategy: "skip"
+
+# -------------------------------------------------------------
+# Tahap 4 — Normalisasi & Transformasi
+# -------------------------------------------------------------
+image:
+  input_size: [299, 299]
+  channels: 3
+  normalize:
+    mean: [0.485, 0.456, 0.406]
+    std:  [0.229, 0.224, 0.225]
+  augmentation:
+    enabled: true
+    horizontal_flip: true
+    vertical_flip: false
+    rotation_degrees: 10
+    brightness_jitter: 0.2
+    contrast_jitter: 0.2
+    saturation_jitter: 0.1
+    hue_jitter: 0.05
+    random_crop: true
+    crop_scale: [0.85, 1.0]
+    random_erasing: true
+    erasing_prob: 0.15
+    jpeg_compression: true
+    jpeg_quality_range: [70, 95]
+
+# -------------------------------------------------------------
+# Tahap 5 — Xception
+# -------------------------------------------------------------
+xception:
+  pretrained: true
+  weights_source: "imagenet"
+  input_shape: [299, 299, 3]
+  pooling: "avg"
+  feature_dim: 2048
+  fine_tune:
+    enabled: true
+    freeze_until_layer: "block13_sepconv1_act"
+    unfreeze_top_n_layers: 30
+  dropout_rate: 0.3
+  extract_only: true
+
+# -------------------------------------------------------------
+# Tahap 6 — LSTM
+# -------------------------------------------------------------
+lstm:
+  input_dim: 2048
+  sequence_length: 20
+  hidden_size: 512
+  num_layers: 2
+  bidirectional: true
+  dropout: 0.4
+  recurrent_dropout: 0.2
+  attention:
+    enabled: true
+    attention_size: 256
+
+# -------------------------------------------------------------
+# Tahap 7 — Klasifikasi
+# -------------------------------------------------------------
+classifier:
+  num_classes: 2
+  hidden_layers: [256, 128]
+  dropout_rate: 0.4
+  activation: "relu"
+  output_activation: "sigmoid"
+  threshold: 0.5
+
+# -------------------------------------------------------------
+# Training
+# -------------------------------------------------------------
+training:
+  phase1:
+    epochs: 30
+    batch_size: 16
+    learning_rate: 0.001
+    optimizer: "adam"
+    scheduler: "cosine"
+  phase2:
+    enabled: true
+    epochs: 20
+    batch_size: 8
+    learning_rate: 0.00001
+    optimizer: "adam"
+    scheduler: "plateau"
+  weight_decay: 0.0001
+  gradient_clip: 1.0
+  label_smoothing: 0.1
+  early_stopping:
+    enabled: true
+    patience: 10
+    monitor: "val_f1"
+    mode: "max"
+  checkpoint:
+    save_best_only: true
+    monitor: "val_f1"
+    save_freq: 5
+  mixed_precision: true
+  use_wandb: false
+  use_tensorboard: true
+
+# -------------------------------------------------------------
+# Evaluasi
+# -------------------------------------------------------------
+evaluation:
+  metrics:
+    - "accuracy"
+    - "precision"
+    - "recall"
+    - "f1_score"
+    - "roc_auc"
+    - "confusion_matrix"
+  threshold_sweep:
+    enabled: true
+    start: 0.3
+    end: 0.8
+    step: 0.05
+  plots:
+    - "confusion_matrix"
+    - "roc_curve"
+    - "precision_recall_curve"
+    - "training_history"
+
+# -------------------------------------------------------------
+# Eksperimen
+# -------------------------------------------------------------
+experiments:
+  frame_variants: [15, 20, 25, 30]
+  segment_variants: [2, 3, 5]
+  save_all_results: true
